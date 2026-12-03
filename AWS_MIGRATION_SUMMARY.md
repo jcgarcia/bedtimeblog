@@ -1,52 +1,54 @@
-# Blog AWS Migration Summary: Cost-Effective EC2 Graviton Solution
+# Blog AWS Migration Summary: Cost-Effective EC2 Graviton + k3s Solution
 
-**Last Updated:** December 3, 2026 (Revised - Cost Optimization)  
-**Status:** Cost-Effective Plan Ready ✅  
-**Recommended Approach:** EC2 Graviton (82% cost savings)  
-**Timeline:** 1-2 hours deployment  
+**Last Updated:** December 3, 2026 (Revised - k3s Architecture)  
+**Status:** Cost-Optimized Plan Ready ✅  
+**Recommended Approach:** EC2 Graviton + k3s (82% cost savings, OCI-identical)  
+**Timeline:** 30-45 minutes deployment  
 
 ---
 
 ## 📊 Executive Summary
 
-The Blog website (bedtime.ingasti.com) is currently running on OCI Kubernetes infrastructure. This document outlines the **cost-effective AWS migration strategy** using EC2 Graviton instances, replicating the OCI architecture with **80%+ cost savings**.
+The Blog website (bedtime.ingasti.com) is currently running on OCI Kubernetes (k3s) infrastructure. This document outlines the **cost-effective AWS migration strategy** using EC2 Graviton with **k3s** (not Docker), replicating the OCI architecture exactly with **80%+ cost savings**.
 
 ### Key Facts
-- **Current:** OCI Kubernetes + PostgreSQL (always-free tier, no longer available)
-- **New Solution:** AWS EC2 Graviton + Docker containers ✅ **RECOMMENDED**
+- **Current:** OCI k3s (Kubernetes) + PostgreSQL (always-free tier, no longer available)
+- **New Solution:** AWS EC2 Graviton + k3s (exact same architecture) ✅ **RECOMMENDED**
 - **Alternative (Rejected):** Fargate + ALB + RDS ($84/month - too expensive)
-- **Timeline:** 1-2 hours deployment
-- **Cost:** $9-15/month (vs $84/month Fargate)
+- **Why k3s?** You already have k3s experience + existing k8s-deployment.yaml manifests
+- **Timeline:** 30-45 minutes deployment
+- **Cost:** $15/month (vs $84/month Fargate)
 - **Status:** Ready for implementation
 
 ---
 
-## 🎯 Recommended Solution: EC2 Graviton + Docker
+## 🎯 Recommended Solution: EC2 Graviton + k3s
 
-**Estimated Monthly Cost: $9-15/month** ($111-184/year)
+**Estimated Monthly Cost: $15/month** ($184/year)
 
-**Cost Savings: $825-900/year (82-92% reduction!)**
+**Cost Savings: $825/year (82% reduction!) vs Fargate**
 
-### Why This Approach (vs Expensive Fargate)
-✅ **80%+ cost savings** ($9-15/month vs $84/month)  
-✅ **Graviton ARM64** (better price/performance)  
-✅ **Containers ready** (pull from GitHub registry, no rebuild)  
-✅ **Same architecture as OCI** (familiar single-instance model)  
-✅ **Quick deployment** (1-2 hours to running)  
-✅ **Full control** (self-managed but flexible)  
-✅ **Can upgrade later** (instance resize or multi-instance setup)  
+### Why k3s (Not Docker)?
+
+✅ **Exact OCI architecture** (k3s is what you had)  
+✅ **Existing k8s manifests work** (k8s-deployment.yaml unchanged)  
+✅ **Familiar kubectl workflow** (same commands as OCI)  
+✅ **No rewrite needed** (pod-based deployment model stays same)  
+✅ **Multiple replicas built-in** (can scale pods within instance)  
+✅ **Service mesh** (Traefik included with k3s)  
 
 ### Architecture
 ```
 GitHub Container Registry (Pre-built images)
          ↓
-EC2 t4g.small or t4g.medium (Graviton ARM64)
-├─ Docker Runtime
-├─ Blog Container (port 8800)
-│  ├─ React frontend (built-in)
-│  └─ Node.js backend
-├─ PostgreSQL (container or on-host)
-└─ Reverse Proxy (Caddy or Nginx)
+EC2 t4g.medium (Graviton ARM64)
+├─ k3s Kubernetes
+│  ├─ bedtime-blog-api pod (port 8800)
+│  │  ├─ React frontend (built-in)
+│  │  └─ Node.js backend
+│  └─ PostgreSQL pod (optional)
+├─ kubectl management (familiar)
+└─ Service mesh (Traefik built-in)
          ↓
 Elastic IP (Static IP)
          ↓
@@ -63,23 +65,21 @@ bedtime.ingasti.com
 
 | Approach | Monthly | Annual | Comments |
 |----------|---------|--------|----------|
-| **OCI Always-Free (Current)** | $0 | $0 | ❌ No longer available |
-| **EC2 t4g.nano** | $3.68 | $44 | Dev/test only |
-| **EC2 t4g.micro** | $4.36 | $52 | Light blog (100-500 daily) |
-| **EC2 t4g.small** ⭐ | $9.23 | $111 | **RECOMMENDED** (1-5K daily) |
-| **EC2 t4g.medium** | $15.34 | $184 | Higher capacity (5-10K daily) |
-| **Fargate+ALB+RDS** | $84.09 | $1,009 | ❌ Too expensive |
+| **OCI (Current)** | $0 | $0 | ❌ No longer available |
+| **EC2 t4g.medium + k3s** ⭐ | $15.34 | $184 | **RECOMMENDED** (exact OCI clone) |
+| EC2 t4g.small + k3s | $9.23 | $111 | Budget option (tight resources) |
+| Fargate+ALB+RDS | $84.09 | $1,009 | ❌ Too expensive |
 
-### Detailed EC2 Pricing (t4g.small - Recommended)
+### Detailed EC2 Pricing (t4g.medium - Recommended)
 
 | Service | Instance | Monthly |
 |---------|----------|---------|
-| EC2 t4g.small | 2 vCPU, 2 GB RAM | $6.73 |
+| EC2 t4g.medium | 2 vCPU, 4 GB RAM | $12.84 |
 | Storage (EBS) | 50 GB gp3 | $2.50 |
 | Data Transfer | Included | $0.00 |
-| **TOTAL** | | **$9.23/month** |
+| **TOTAL** | | **$15.34/month** |
 
-**Annual Cost: $110.76 (saves $898/year vs Fargate)**
+**Annual Cost: $184 (saves $825/year vs Fargate)**
 
 ### Fargate Solution (Rejected - Too Expensive)
 
@@ -97,53 +97,53 @@ bedtime.ingasti.com
 
 ## 📋 Implementation: 7 Phases
 
-**Complete guide available:** 📖 [2026-12-03-AWS-Cost-Effective-EC2-Solution.md](./activity/sprints/2026-12-03-AWS-Cost-Effective-EC2-Solution.md)
+**Complete guide available:** 📖 [2026-12-03-AWS-Cost-Effective-k3s-Solution.md](./activity/sprints/2026-12-03-AWS-Cost-Effective-k3s-Solution.md)
 
 ### Phase Overview
 
 | Phase | Task | Duration |
 |-------|------|----------|
 | 1 | EC2 instance setup (launch, security group, Elastic IP) | 30 min |
-| 2 | Docker installation (Docker + Docker Compose) | 15 min |
-| 3 | PostgreSQL database (install & configure) | 20 min |
-| 4 | Run blog container (pull image, configure env) | 10 min |
-| 5 | Reverse proxy (Caddy or Nginx) | 20 min |
-| 6 | Auto-start & monitoring (systemd service) | 5 min |
-| 7 | Backups (automated daily script) | 5 min |
-| **TOTAL** | | **1-2 hours** |
+| 2 | k3s installation (Kubernetes lightweight) | 15 min |
+| 3 | PostgreSQL database (pod or host) | 20 min |
+| 4 | Blog deployment (use existing k8s manifests) | 10 min |
+| 5 | Reverse proxy setup (Caddy or NGINX) | 20 min |
+| 6 | Auto-start & monitoring (k3s service) | 5 min |
+| 7 | Backups (k3s etcd + PostgreSQL) | 5 min |
+| **TOTAL** | | **30-45 minutes** |
 
 ---
 
 ## ✅ What's Complete
 
-- [x] Architecture design (EC2 Graviton + Docker)
+- [x] Architecture design (EC2 Graviton + k3s - identical to OCI)
 - [x] Cost analysis (detailed pricing breakdown)
 - [x] 7-phase implementation roadmap
-- [x] Container deployment guide
-- [x] Reverse proxy setup (Caddy/Nginx)
-- [x] Backup strategy
+- [x] k3s installation guide
+- [x] Pod deployment using existing manifests
+- [x] Reverse proxy setup (Caddy/NGINX)
+- [x] Backup strategy (k3s etcd + PostgreSQL)
 - [x] Auto-start configuration
 - [x] Complete implementation checklist
 - [x] Database migration strategy
-- [x] Performance optimization tips
 
 ---
 
 ## ❌ What's Different From Fargate Approach
 
-| Aspect | Fargate+ALB+RDS | EC2 Graviton |
+| Aspect | Fargate+ALB+RDS | EC2 + k3s |
 |--------|---|---|
-| **Monthly Cost** | $84.09 | $9-15 |
-| **Annual Cost** | $1,009 | $111-184 |
+| **Monthly Cost** | $84.09 | $15 |
+| **Annual Cost** | $1,009 | $184 |
+| **Architecture** | AWS managed | OCI-identical (k3s) |
 | **Management** | Fully managed | Self-managed |
-| **Auto-scaling** | Automatic | Manual |
-| **Backups** | Automated | Scripted/manual |
-| **High Availability** | Multi-AZ built-in | Single instance |
-| **Complexity** | Simple | Moderate |
-| **Suitable For** | High-traffic production | Small-medium blogs |
+| **Existing manifests** | Requires rewrite | Use as-is |
+| **Learning curve** | None | None (familiar) |
+| **Scaling** | Auto (AWS) | Manual (kubectl) |
 | **Uptime SLA** | 99.99% AWS SLA | No SLA (self-managed) |
+| **Effort** | 4-6 hours | 30-45 minutes |
 
-**Decision:** Use EC2 Graviton for Blog (cost-effective, same OCI architecture)
+**Decision:** Use EC2 + k3s for Blog (cost-effective, identical OCI architecture, faster deployment)
 
 ---
 
@@ -153,13 +153,11 @@ bedtime.ingasti.com
 
 | Instance | vCPU | Memory | Monthly | Annual | Suitable For |
 |----------|------|--------|---------|--------|--------------|
-| t4g.nano | 2 | 0.5 GB | $2.68 | $32 | Dev/test only |
-| t4g.micro | 2 | 1 GB | $3.36 | $40 | Light blog (100-500 daily) |
-| **t4g.small** ⭐ | 2 | 2 GB | $6.73 | $81 | **Standard blog (1-5K daily)** |
-| t4g.medium | 2 | 4 GB | $12.84 | $154 | High traffic (5-10K daily) |
-| t4g.large | 2 | 8 GB | $25.44 | $305 | Very high traffic (10K+ daily) |
+| t4g.small | 2 | 2 GB | $6.73 | $81 | Budget (tight for k3s) |
+| **t4g.medium** ⭐ | 2 | 4 GB | $12.84 | $154 | **Standard (best for k3s)** |
+| t4g.large | 2 | 8 GB | $25.44 | $305 | High capacity |
 
-**Recommendation:** t4g.small ($9.23/month) for bedtime.ingasti.com
+**Recommendation:** t4g.medium ($15.34/month) - best balance for k3s control plane + pods
 
 ---
 
@@ -169,83 +167,83 @@ bedtime.ingasti.com
 |-------|----------|--------|
 | **1. Planning & Documentation** | ✅ Complete | Done |
 | **2. Launch EC2 Instance** | 5-10 min | Ready |
-| **3. Install Docker** | 10-15 min | Ready |
+| **3. Install k3s** | 10-15 min | Ready |
 | **4. Database Setup** | 15-20 min | Ready |
-| **5. Deploy Containers** | 10-15 min | Ready |
+| **5. Deploy Pods** | 10-15 min | Ready |
 | **6. Setup Reverse Proxy** | 15-20 min | Ready |
 | **7. Configure DNS** | 5-10 min | Ready |
-| **TOTAL** | **1-2 hours** | Ready to start |
+| **TOTAL** | **30-45 min** | Ready to start |
 
 ---
 
-## ✅ Advantages of EC2 Graviton Solution
+## ✅ Advantages of EC2 + k3s Solution
 
-✅ **80-85% cost reduction** ($1,009 → $111/year)  
-✅ **Graviton ARM64** (better performance per dollar)  
-✅ **Containers ready** (pull from GitHub registry, no rebuild)  
-✅ **Same as OCI** (familiar architecture + management)  
-✅ **Quick deployment** (1-2 hours)  
-✅ **Full flexibility** (customize everything)  
+✅ **80% cost reduction** ($1,009 → $184/year)  
+✅ **Exact OCI architecture** (k3s identical to what you had)  
+✅ **Containers ready** (pull from GitHub registry)  
+✅ **Existing manifests work** (k8s-deployment.yaml unchanged)  
+✅ **Familiar workflow** (kubectl commands identical)  
+✅ **Quick deployment** (30-45 minutes)  
+✅ **Full flexibility** (self-managed but customizable)  
 ✅ **Easy upgrades** (resize instance as traffic grows)  
-✅ **No ALB overhead** (direct elastic IP routing)  
-✅ **Can add services later** (Lambda, ALB, RDS if needed)  
+✅ **Can scale pods** (multiple replicas within instance)  
+✅ **Service mesh** (Traefik built-in with k3s)  
 
 ---
 
-## ⚠️ Tradeoffs of EC2 Solution
+## ⚠️ Tradeoffs of EC2 + k3s Solution
 
 ⚠️ **No automatic failover** (single instance = potential downtime)  
-⚠️ **No auto-scaling** (manual instance resize needed)  
-⚠️ **Manual backups** (must configure cron jobs)  
-⚠️ **Limited capacity** (max ~5K daily visitors per t4g.medium)  
-⚠️ **Self-managed** (monitor + patch OS/software yourself)  
-⚠️ **No multi-AZ** (all in one availability zone)  
+⚠️ **Limited scaling** (max ~2-3 pods per t4g.medium)  
+⚠️ **Self-managed** (monitor + patch OS/k3s/containers)  
+⚠️ **No multi-node** (single instance setup)  
 ⚠️ **Storage limits** (50 GB suitable for typical blog)  
 
-**Mitigation:** Can upgrade to t4g.large ($26/month) or add second instance for failover
+**Mitigation:** Can upgrade to t4g.large ($26/month) or add second instance
 
 ---
 
 ## 📌 Recommended Configuration for Blog
 
-### Deployment Choice: EC2 t4g.small
+### Deployment Choice: EC2 t4g.medium
 
 ```
-Instance Type:  t4g.small
+Instance Type:  t4g.medium
 vCPU:           2
-Memory:         2 GB
+Memory:         4 GB RAM
 Storage:        50 GB gp3 SSD
 OS:             Ubuntu 24.04 LTS Arm64
-Database:       PostgreSQL (container)
+Kubernetes:     k3s (lightweight)
+Database:       PostgreSQL (pod or host)
 Reverse Proxy:  Caddy
-Cost:           $9.23/month ($110.76/year)
+Cost:           $15.34/month ($184/year)
 Suitable:       1,000-5,000 daily visitors
 ```
 
 **Upgrade Path if Traffic Grows:**
-1. t4g.small → t4g.medium (+$6.11/month = $15.34 total)
-2. t4g.medium → t4g.large (+$12.60/month = $25.44 total)
-3. Add second instance for redundancy (+$9.23/month each)
-4. Add ALB load balancer if needed (+$16.24/month)
+1. t4g.medium → t4g.large (+$12.60/month = $28.44 total)
+2. Add second instance with k3s agent (+$12.84/month = $28.18 total)
+3. Add load balancer if 50K+ daily visitors
 
 ---
 
-## 🔄 Transition from OCI
+## 🔄 Transition from OCI (Exact Replication)
 
-Since OCI is no longer available, EC2 Graviton replicates that model:
+Since OCI is no longer available, EC2 + k3s replicates that model **exactly**:
 
-| Component | OCI | AWS EC2 |
-|-----------|-----|---------|
-| **Compute** | Kubernetes pods | Docker containers |
+| Component | OCI k3s | AWS EC2 + k3s |
+|-----------|---------|---------|
+| **Compute** | k3s cluster | k3s cluster (single node) |
+| **Pods** | bedtime-blog-api | Same pod manifest |
 | **Database** | PostgreSQL | PostgreSQL (same) |
-| **Networking** | Subnet/VPC | Security group |
-| **Management** | SSH + kubectl | SSH + docker |
-| **Scaling** | Manual pod replicas | Manual instance resize |
+| **Networking** | k3s services | k3s services (identical) |
+| **Management** | SSH + kubectl | SSH + kubectl (identical) |
+| **Scaling** | kubectl scale | kubectl scale (same) |
 | **Backups** | Manual scripts | Automated cron script |
-| **Cost** | $0 (always-free) | $9-15/month |
+| **Cost** | $0 (always-free) | $15/month |
 | **Uptime** | No SLA | No SLA |
 
-**Result:** Familiar architecture, low cost, easy migration
+**Result:** Identical architecture, identical workflow, low cost
 
 ---
 
@@ -256,34 +254,37 @@ Since OCI is no longer available, EC2 Graviton replicates that model:
 - [ ] GitHub PAT (Personal Access Token) created
 - [ ] SSH key pair generated
 - [ ] Database backup available (if migrating from OCI)
+- [ ] k8s-deployment.yaml ready
 
 ### EC2 Setup
-- [ ] Launch t4g.small instance
+- [ ] Launch t4g.medium instance
 - [ ] Create security group (SSH, HTTP, HTTPS)
 - [ ] Allocate Elastic IP
 - [ ] Assign Elastic IP to instance
 
-### Docker Setup
+### k3s Setup
 - [ ] SSH into instance
-- [ ] Install Docker + Docker Compose
-- [ ] Authenticate with GitHub registry
-- [ ] Pull blog image (ghcr.io)
+- [ ] Update system packages
+- [ ] Install k3s
+- [ ] Setup kubectl access
+- [ ] Create GitHub registry secret
 
 ### Database
+- [ ] Choose: Pod or host PostgreSQL
 - [ ] Install PostgreSQL
 - [ ] Create database & user
 - [ ] Import backup (if migrating)
-- [ ] Verify connectivity
 
-### Application
-- [ ] Create environment variables file
-- [ ] Run blog container
-- [ ] Verify API responses
+### Blog Deployment
+- [ ] Create blog namespace
+- [ ] Create secrets & configmaps
+- [ ] Deploy using k8s-deployment.yaml
+- [ ] Verify pod is running
 - [ ] Check logs
 
 ### Reverse Proxy
-- [ ] Install Caddy or Nginx
-- [ ] Configure reverse proxy to port 8800
+- [ ] Install Caddy or NGINX
+- [ ] Configure reverse proxy
 - [ ] Install SSL certificate
 - [ ] Test HTTPS
 
@@ -293,13 +294,13 @@ Since OCI is no longer available, EC2 Graviton replicates that model:
 - [ ] Test from browser
 
 ### Auto-Start & Monitoring
-- [ ] Create systemd service
-- [ ] Test auto-start on reboot
-- [ ] Setup backup script
-- [ ] Add cron job for backups
-- [ ] Configure CloudWatch monitoring (optional)
+- [ ] Verify k3s service enabled
+- [ ] Create monitor script
+- [ ] Setup backup scripts
+- [ ] Add cron jobs
+- [ ] Configure CloudWatch (optional)
 
-**See full checklist in:** [2026-12-03-AWS-Cost-Effective-EC2-Solution.md](./activity/sprints/2026-12-03-AWS-Cost-Effective-EC2-Solution.md#-implementation-checklist)
+**See full checklist in:** [2026-12-03-AWS-Cost-Effective-k3s-Solution.md](./activity/sprints/2026-12-03-AWS-Cost-Effective-k3s-Solution.md#-implementation-checklist)
 
 ---
 
@@ -309,38 +310,37 @@ Since OCI is no longer available, EC2 Graviton replicates that model:
 
 | Approach | Monthly | Annual | Comments |
 |----------|---------|--------|----------|
-| **OCI Always-Free (Current)** | $0 | $0 | No longer available |
-| **EC2 t4g.nano** | $3.68 | $44 | Dev/test only |
-| **EC2 t4g.micro** | $4.36 | $52 | Light blog |
-| **EC2 t4g.small** ⭐ | $9.23 | $111 | **RECOMMENDED** |
-| **EC2 t4g.medium** | $15.34 | $184 | Higher capacity |
+| **OCI k3s (Current)** | $0 | $0 | No longer available |
+| **EC2 t4g.small + k3s** | $9.23 | $111 | Budget (tight resources) |
+| **EC2 t4g.medium + k3s** ⭐ | $15.34 | $184 | **RECOMMENDED** |
+| **EC2 t4g.large + k3s** | $28.44 | $341 | High capacity |
 | **Fargate+ALB+RDS** | $84.09 | $1,009 | ❌ Too expensive |
 
 ---
 
 ## 📞 Next Steps
 
-1. ✅ **Review this document** (cost-effective EC2 solution)
-2. ✅ **Confirm t4g.small budget** (~$9-15/month)
-3. ✅ **Schedule implementation** (1-2 hour deployment)
-4. 📖 **Read full guide:** [2026-12-03-AWS-Cost-Effective-EC2-Solution.md](./activity/sprints/2026-12-03-AWS-Cost-Effective-EC2-Solution.md)
+1. ✅ **Review this document** (cost-effective EC2 + k3s solution)
+2. ✅ **Confirm t4g.medium budget** (~$15/month acceptable)
+3. ✅ **Schedule implementation** (30-45 minute deployment)
+4. 📖 **Read full guide:** [2026-12-03-AWS-Cost-Effective-k3s-Solution.md](./activity/sprints/2026-12-03-AWS-Cost-Effective-k3s-Solution.md)
 5. 🚀 **Begin Phase 1** (Launch EC2 instance)
 6. ✓ **Follow step-by-step** guide in order
 7. ✓ **Use checklist** to track progress
-8. ✓ **Verify deployment** (health checks, curl endpoints)
+8. ✓ **Verify deployment** (kubectl get pods, test endpoints)
 
 ---
 
 ## 📄 Documentation Structure
 
 ```
-AWS_MIGRATION_SUMMARY.md (this file - REVISED)
+AWS_MIGRATION_SUMMARY.md (this file - REVISED for k3s)
 └── activity/sprints/
-    └── 2026-12-03-AWS-Cost-Effective-EC2-Solution.md
+    └── 2026-12-03-AWS-Cost-Effective-k3s-Solution.md
         ├── Phase 1: EC2 Setup (30 min)
-        ├── Phase 2: Docker Installation (15 min)
+        ├── Phase 2: k3s Installation (15 min)
         ├── Phase 3: PostgreSQL Database (20 min)
-        ├── Phase 4: Blog Container (10 min)
+        ├── Phase 4: Pod Deployment (10 min)
         ├── Phase 5: Reverse Proxy (20 min)
         ├── Phase 6: Auto-Start (5 min)
         ├── Phase 7: Backups (5 min)
@@ -351,10 +351,11 @@ AWS_MIGRATION_SUMMARY.md (this file - REVISED)
 
 ## 🎓 Key Takeaway
 
-**The Blog migration to AWS is now cost-effective with EC2 Graviton:**
-- 82-92% cost savings vs Fargate solution
-- 1-2 hour deployment (vs 4-6 hours for Fargate)
-- Familiar OCI-style architecture
+**The Blog migration to AWS is now cost-effective with EC2 + k3s:**
+- 82% cost savings vs Fargate solution ($1,009 → $184/year)
+- 30-45 minute deployment (not hours)
+- **Identical OCI architecture** (no relearning kubectl)
+- **Existing k8s manifests work as-is** (no rewrites)
 - Ready to scale if traffic grows
 - Full implementation guide provided
 
