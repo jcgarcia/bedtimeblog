@@ -126,13 +126,19 @@ bedtime.ingasti.com
 | Resource | Name | Type | Est. Cost |
 |----------|------|------|-----------|
 | Networking | blog-vpc | VPC | Free |
-| Load Balancer | blog-alb | ALB | $16/month |
-| Container Runtime | blog-cluster | ECS Fargate | $20/month |
-| Database | blog-db | RDS PostgreSQL t4g.micro | $30/month |
+| Load Balancer | blog-alb | ALB (1,000 req/day) | $16.24/month |
+| Container Runtime | blog-cluster | ECS Fargate (0.5 vCPU, 1 GB, 2-4 tasks) | $18.64/month |
+| Database | blog-db | RDS PostgreSQL t4g.micro (Multi-AZ, 50GB) | $43.80/month |
+| Data Transfer | Egress | <10 GB/month | $0.00/month* |
+| CloudWatch | Logs | 5 GB retention (30 days) | $0.16/month |
+| Backups | Snapshots | 50 GB monthly snapshot | $4.75/month |
 | Registry | blog | ECR | Free (< 1GB) |
 | SSL/TLS | - | ACM | Free |
-| DNS | - | Route 53 (optional) | $0.50/month |
-| **Total Monthly Estimate** | - | - | **~$70/month** |
+| DNS | - | Route 53 | $0.50/month |
+| **Total Monthly Estimate** | - | - | **$84.09/month** |
+| **Total Annual Estimate** | - | - | **$1,009/year** |
+
+*Covered by AWS free tier (100 GB/month included)
 
 ---
 
@@ -195,7 +201,56 @@ bedtime.ingasti.com
 
 ---
 
-## 🆘 KEY BLOCKERS & NOTES
+## 💰 DETAILED AWS COST BREAKDOWN
+
+### Monthly Recurring Costs (Recommended Configuration)
+
+| Service | Instance Type | Usage | Monthly Cost |
+|---------|--------------|-------|--------------|
+| Application Load Balancer | ALB | 1,000 req/day avg | $16.24 |
+| ECS Fargate | 0.5 vCPU, 1 GB (2-4 tasks) | 24/7 running | $18.64 |
+| RDS PostgreSQL | db.t4g.micro Multi-AZ | 50 GB database | $43.80 |
+| Data Transfer | Egress | <10 GB/month | $0.00* |
+| CloudWatch Logs | Log storage | 30-day retention | $0.16 |
+| RDS Snapshots | Manual backups | 50 GB monthly | $4.75 |
+| Route 53 | DNS queries | 50K queries/month | $0.50 |
+| **TOTAL** | | | **$84.09** |
+
+*Covered by 100 GB/month AWS free tier
+
+### Cost by Traffic Level
+
+| Traffic Level | Daily Visitors | Monthly Cost | Annual Cost |
+|---|---|---|---|
+| **Light (Dev/Test)** | ~100 | $19 | $228 |
+| **Standard (Blog)** | 1,000-2,000 | $84 | $1,009 |
+| **High Load** | 5,000+ | $126 | $1,512 |
+
+### Cost Drivers & Optimization
+- **ALB:** Minimum $16/month (even idle). No way to reduce without removing it.
+- **ECS:** Scale automatically 2→4 tasks on demand. Adjust vCPU/memory if needed.
+- **RDS:** Multi-AZ adds $31/month but ensures 99.99% uptime. Single-AZ saves money.
+- **Data Transfer:** Covered by free tier for typical blog traffic.
+- **Free Services:** ECR, ACM certificates, cluster management included.
+
+**Quick Savings Options:**
+- Use Cloudflare DNS instead of Route 53: **-$0.50/month**
+- Single-AZ RDS (risky): **-$31.54/month**
+- Smaller tasks (0.25 vCPU): **-$5/month** but slower performance
+
+### Cost Comparison
+
+| Infrastructure | Monthly Cost | Annual Cost | Scaling Limit |
+|---|---|---|---|
+| **OCI Always Free** | $0 | $0 | Low (~1-2K visits/day) |
+| **AWS Production** | $84 | $1,009 | Unlimited |
+| **Additional Investment** | +$84 | +$1,009 | Access to full AWS ecosystem |
+
+### Detailed Cost Analysis Document
+For complete cost breakdown by service, optimization strategies, and cost tracking setup:
+👉 **See:** `2026-12-03-AWS-Cost-Analysis.md` (14 KB, comprehensive pricing details)
+
+---
 
 **No Critical Blockers** - All code is ready, infrastructure just needs setup.
 
