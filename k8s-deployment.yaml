@@ -14,24 +14,39 @@ spec:
     spec:
       containers:
       - name: api
-        image: ghcr.io/jcgarcia/blog:latest
+        image: ghcr.io/jcgarcia/blog-backend:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 8800
         env:
         - name: DB_HOST
-          value: <your-db-host>
+          value: bedtime-blog-postgres
         - name: DB_USER
-          value: <your-db-user>
+          value: postgres
         - name: DB_PASSWORD
-          value: <your-db-password>
+          valueFrom:
+            secretKeyRef:
+              name: blog-secrets
+              key: db-password
         - name: DB_NAME
-          value: <your-db-name>
+          value: bedtime_blog
         - name: JWT_SECRET
-          value: <your-jwt-secret>
+          valueFrom:
+            secretKeyRef:
+              name: blog-secrets
+              key: jwt-secret
+        - name: OIDC_PROVIDER_URL
+          value: http://oidc-provider:3000
         - name: GOOGLE_CLIENT_ID
-          value: <your-google-client-id>
+          valueFrom:
+            secretKeyRef:
+              name: blog-secrets
+              key: google-client-id
         - name: GOOGLE_CLIENT_SECRET
-          value: <your-google-client-secret>
+          valueFrom:
+            secretKeyRef:
+              name: blog-secrets
+              key: google-client-secret
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -49,7 +64,123 @@ spec:
     spec:
       containers:
       - name: frontend
-        image: ghcr.io/jcgarcia/blog:latest
-        command: ["pnpm", "preview", "--", "--port", "5173"]
+        image: ghcr.io/jcgarcia/blog-frontend:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 5173
+        env:
+        - name: API_URL
+          value: http://bedtime-blog-api:8800
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oidc-provider
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: oidc-provider
+  template:
+    metadata:
+      labels:
+        app: oidc-provider
+    spec:
+      containers:
+      - name: oidc-provider
+        image: ghcr.io/jcgarcia/oidc-provider:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
+        env:
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: blog-secrets
+              key: jwt-secret
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: blog-secrets
+              key: oidc-database-url
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bedtime-blog-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bedtime-blog-postgres
+  template:
+    metadata:
+      labels:
+        app: bedtime-blog-postgres
+    spec:
+      containers:
+      - name: postgres
+        image: ghcr.io/jcgarcia/blog-postgres:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: postgres
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: blog-secrets
+              key: db-password
+        - name: POSTGRES_DB
+          value: bedtime_blog
+        volumeMounts:
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+      volumes:
+      - name: postgres-storage
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bedtime-blog-api
+spec:
+  selector:
+    app: bedtime-blog-api
+  ports:
+  - port: 8800
+    targetPort: 8800
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bedtime-blog-frontend
+spec:
+  selector:
+    app: bedtime-blog-frontend
+  ports:
+  - port: 5173
+    targetPort: 5173
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oidc-provider
+spec:
+  selector:
+    app: oidc-provider
+  ports:
+  - port: 3000
+    targetPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bedtime-blog-postgres
+spec:
+  selector:
+    app: bedtime-blog-postgres
+  ports:
+  - port: 5432
+    targetPort: 5432
