@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
       - name: api
-        image: bedtime-blog:latest
+        image: ghcr.io/jcgarcia/blog:latest
         ports:
         - containerPort: 8800
         env:
@@ -49,7 +49,7 @@ spec:
     spec:
       containers:
       - name: frontend
-        image: bedtime-blog:latest
+        image: ghcr.io/jcgarcia/blog:latest
         command: ["pnpm", "preview", "--", "--port", "5173"]
         ports:
         - containerPort: 5173

@@ -30,6 +30,25 @@ pipeline {
         sh 'docker build -t bedtime-blog:latest .'
       }
     }
+    stage('Push to GitHub Registry') {
+      when {
+        branch 'main'
+      }
+      steps {
+        script {
+          withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
+            sh '''
+              echo $GHCR_TOKEN | docker login ghcr.io -u $GHCR_USER --password-stdin
+              docker tag bedtime-blog:latest ghcr.io/jcgarcia/blog:latest
+              docker tag bedtime-blog:latest ghcr.io/jcgarcia/blog:${BUILD_NUMBER}-${GIT_COMMIT:0:7}
+              docker push ghcr.io/jcgarcia/blog:latest
+              docker push ghcr.io/jcgarcia/blog:${BUILD_NUMBER}-${GIT_COMMIT:0:7}
+              docker logout ghcr.io || true
+            '''
+          }
+        }
+      }
+    }
     stage('Deploy') {
       steps {
         // For local/VM: use SSH, rsync, or scp to deploy build and restart services
